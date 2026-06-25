@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+.DS_Store
+
+# Kaggle dataset is downloaded locally and should not be committed.
+data/creditcard.csv
+
+# Streamlit local secrets.
+.streamlit/secrets.toml

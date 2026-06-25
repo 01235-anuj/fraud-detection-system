@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgomp1
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run linting
+        run: ruff check .
+
+      - name: Run tests
+        run: pytest -q
+
+      - name: Verify model artifacts
+        run: |
+          test -f models/xgboost_model.pkl
+          test -f models/scaler.pkl
+          test -f models/feature_columns.pkl
+          test -f models/metrics.csv
+
+      - name: Verify Streamlit app builds
+        run: |
+          python -m py_compile app.py src/*.py
+          timeout 20s streamlit run app.py --server.headless true --server.port 8501 || code=$?
+          if [ "${code:-0}" -ne 124 ] && [ "${code:-0}" -ne 0 ]; then exit "${code}"; fi
